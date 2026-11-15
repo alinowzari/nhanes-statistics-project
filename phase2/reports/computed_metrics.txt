@@ -1,0 +1,229 @@
+PHASE 2 — COMPUTED METRICS
+NHANES August 2021–August 2023
+Ali Nowzari | Student ID 403100292
+
+This ledger consolidates the generated numerical tables used in phase2.tex.
+Values are rounded only for display. Differences use full-precision values.
+Snapshot of the audited analysis; rerun analysis and audit before refreshing
+the report if data, definitions, or code change.
+
+DEFINITIONS AND COHORT
+X = BMXBMI (kg/m²); Y = BPXOSY1 (first oscillometric SBP, mmHg).
+A = BMI >= 30; B = first SBP >= 130. B is not a diagnosis.
+Age >= 20; examined participants (RIDSTATR = 2), complete BMI and first SBP,
+valid positive MEC examination weights.
+Raw probabilities: count / N. Weighted: event weight / cohort weight.
+Conditional probabilities use the corresponding group denominator.
+Moments, covariance, and fitted distributions are unweighted.
+Empirical variance and covariance use denominator N (or group N), not N-1.
+
+SOURCE AND SAMPLE FLOW
+DEMO_L.XPT: 11933; BMX_L.XPT: 8860; BPXO_L.XPT: 7801 records.
+Three-file inner join: 7801; linked adults: 6064.
+Adults in demographics: 7809 = 1745 interview-only + 6064 examined.
+All 6064 examined adults are present in the linked data.
+Missing BMI: 94; missing first SBP: 201; missing both: 36.
+Excluded for either missing measurement: 259 (4.27% of examined adults).
+Final complete-case analytical cohort: 5805.
+
+PHASE 1 CORRECTIONS CARRIED FORWARD
+Weighted sex: male 48.89%; female 51.11% (labels aligned explicitly).
+Raw sex counts: male 2619; female 3186.
+Six BMI = 18.5 records belong to normal BMI, not underweight.
+Underweight: 77; normal BMI: 1481. Cohort and BMI >= 30 event unchanged.
+Archived Phase 1 PDFs retain the original values; code and ledger corrected.
+Examination status is checked separately from positive weight because stored
+zero weights can decode as extremely small positive values in XPORT readers.
+
+==============================================================================
+SOURCE: phase2/tables/event_probabilities.md
+
+Phase 2 probability tables
+
+Analytical sample size: 5,805 adults.
+
+Joint distribution
+
+Each percentage uses the full analytical sample as its denominator. For the raw
+probability, divide the cell count by 5,805. For the weighted probability, divide
+the sum of examination weights (WTMEC2YR) in the cell by the sum across the cohort.
+
+| BMI group | First systolic BP group (mmHg) | Count | Raw probability | Weighted probability |
+|---|---|---:|---:|---:|
+| BMI < 30 | SBP < 130 | 2,387 | 41.12% | 44.82% |
+| BMI < 30 | SBP ≥ 130 | 1,043 | 17.97% | 15.06% |
+| BMI ≥ 30 | SBP < 130 | 1,601 | 27.58% | 28.12% |
+| BMI ≥ 30 | SBP ≥ 130 | 774 | 13.33% | 12.00% |
+| Total | | 5,805 | 100.00% | 100.00% |
+
+Marginal and joint event probabilities
+
+| Event | Count | Raw probability | Weighted probability | Weighted − raw |
+|---|---:|---:|---:|---:|
+| A · BMI ≥ 30 | 2,375 | 40.91% | 40.12% | -0.79 pp |
+| B · SBP ≥ 130 mmHg | 1,817 | 31.30% | 27.06% | -4.24 pp |
+| A ∩ B · Both thresholds | 774 | 13.33% | 12.00% | -1.33 pp |
+
+==============================================================================
+SOURCE: phase2/tables/conditional_probabilities_and_independence.md
+
+Phase 2 conditional probabilities and independence
+
+Task 3 and NHANES A1 — Probability of first SBP ≥ 130 mmHg within each group
+
+The raw probability divides the number with SBP ≥ 130 mmHg in the group by
+the number of participants in the group. The weighted probability divides the
+sum of examination weights for those events by the sum of weights in that same
+group. Each set of groups describes a separate comparison.
+
+| Grouping variable | Group | Participants | SBP ≥ 130 count | Raw probability | Weighted probability |
+|---|---|---:|---:|---:|---:|
+| BMI | BMI < 30 | 3,430 | 1,043 | 30.41% | 25.15% |
+| BMI | BMI ≥ 30 | 2,375 | 774 | 32.59% | 29.92% |
+| Age | 20–39 years | 1,482 | 155 | 10.46% | 10.36% |
+| Age | 40–59 years | 1,668 | 448 | 26.86% | 26.53% |
+| Age | 60 years or older | 2,655 | 1,214 | 45.73% | 46.39% |
+| Sex | Male | 2,619 | 913 | 34.86% | 30.20% |
+| Sex | Female | 3,186 | 904 | 28.37% | 24.06% |
+
+Task 4 — Observed joint probability versus the product of marginal probabilities
+
+For A = BMI ≥ 30 and B = first SBP ≥ 130 mmHg, independence implies
+P(A ∩ B) = P(A) × P(B). The observed joint probability and both marginals
+are calculated using the same weighting convention within each row. Gaps are
+in percentage points and are calculated before rounding.
+
+| Estimate | Observed P(A ∩ B) | P(A) × P(B) under independence | Observed − expected |
+|---|---:|---:|---:|
+| Raw | 13.33% | 12.81% | +0.53 pp |
+| Survey-weighted | 12.00% | 10.86% | +1.15 pp |
+
+==============================================================================
+SOURCE: phase2/tables/sbp_model_diagnostics.md
+
+Phase 2 SBP model diagnostics
+
+Task 5 and NHANES A2 — Distribution of the number of threshold events
+
+The cohort contains 1,817 of 5,805 first SBP readings at or above
+130 mmHg, so the raw
+probability used by the model is p = 0.313006. The simulation takes
+10,000 uniform random subsets of size 50 (seed 2026).
+Participants are distinct within each subset. Each new subset starts from the
+full cohort.
+
+| Distribution | Mean count | Variance (count squared) |
+|---|---:|---:|
+| Simulated subsets | 15.648 | 10.774 |
+| Binomial | 15.650 | 10.752 |
+| Exact hypergeometric | 15.650 | 10.661 |
+
+The subset is 0.86% of the cohort. The largest absolute
+difference between the exact and binomial probabilities for a single count is
+0.052 percentage points.
+
+
+
+Task 6 and NHANES A3 — Normal approximation for individual SBP readings
+
+The normal model fits unweighted individual readings. Its fitted variance uses
+the denominator N (maximum likelihood), consistent with Task 7.
+
+| Diagnostic | Value |
+|---|---:|
+| Fitted normal mean | 123.02 mmHg |
+| Fitted normal SD | 18.47 mmHg |
+| Sample median | 121.00 mmHg |
+| Adjusted sample skewness | 0.904 |
+| Observed range | 75–225 mmHg |
+| Tukey fences (1.5 × IQR) | 75.5–167.5 mmHg |
+| Readings below lower fence | 2 |
+| Readings above upper fence | 132 |
+| Observed proportion at or above 160 mmHg | 4.00% |
+| Fitted normal probability at or above 160 mmHg | 2.26% |
+
+| Percentile | Observed (mmHg) | Fitted normal (mmHg) |
+|---|---:|---:|
+| 1% | 88.0 | 80.1 |
+| 5% | 98.0 | 92.6 |
+| 50% | 121.0 | 123.0 |
+| 95% | 156.8 | 153.4 |
+| 99% | 180.0 | 166.0 |
+
+==============================================================================
+SOURCE: phase2/tables/moments_covariance_and_bayes.md
+
+Phase 2 empirical moments, covariance, and Bayes' theorem
+
+Task 7 — First systolic blood pressure
+
+For a participant drawn uniformly from the 5,805 adults, the empirical
+mean is the average reading and the empirical variance is the average squared
+deviation from that mean. Both use the full cohort size as the denominator.
+
+| Empirical moment | Value |
+|---|---:|
+| Mean | 123.02 mmHg |
+| Variance | 340.98 mmHg² |
+| Standard deviation | 18.47 mmHg |
+
+Task 8 — Covariance of BMI and first systolic blood pressure
+
+Each row uses the group's own mean BMI and mean SBP. Covariance is the average
+product of the paired deviations from those means, dividing by the group size.
+These are unweighted empirical covariances.
+
+| Group | Participants | Empirical covariance (kg/m² × mmHg) |
+|---|---:|---:|
+| All adults | 5,805 | 2.81 |
+| Age 20–39 | 1,482 | 11.64 |
+| Age 40–59 | 1,668 | 9.24 |
+| Age 60+ | 2,655 | -5.87 |
+
+
+
+Task 9 — Bayes' theorem
+
+A is BMI ≥ 30 kg/m² and B is first SBP ≥ 130 mmHg. The Bayes estimate is
+P(B given A) × P(A) ÷ P(B). The direct check is P(A and B) ÷ P(B).
+Calculations use the full precision of the joint probabilities.
+
+| Estimate | P(A) | P(B) | P(B given A) | P(A given B), Bayes | P(A given B), direct |
+|---|---:|---:|---:|---:|---:|
+| Raw | 40.91% | 31.30% | 32.59% | 42.60% | 42.60% |
+| Survey-weighted | 40.12% | 27.06% | 29.92% | 44.36% | 44.36% |
+
+==============================================================================
+AUDIT SNAPSHOT
+
+{
+  "status": "passed",
+  "cohort_size": 5805,
+  "examined_adults_before_missingness": 6064,
+  "excluded_missing_measurements": 259,
+  "raw_file_sha256": {
+    "DEMO_L.XPT": "ca4374a158b493b8b0163e1388da21d57a18d1b9cecff2aa4e2fa2bec494fe23",
+    "BMX_L.XPT": "44440c416d9ad709e8b1708a5975378ab4d5b18edc39eb5015c2ae7186500170",
+    "BPXO_L.XPT": "189aa9bed689d2c69cf8d780b01de85073276fea5694dd52cdf696229f9054a6"
+  },
+  "versions": {
+    "python": "3.13.7",
+    "pandas": "3.1.0",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  },
+  "checks": [
+    "independent cohort reconstruction",
+    "ID uniqueness",
+    "missingness",
+    "BMI category boundaries",
+    "sex weights with reversed row order",
+    "joint event counts",
+    "conditional denominators",
+    "empirical moments",
+    "direct Bayes",
+    "binomial and hypergeometric moments",
+    "normal fit"
+  ]
+}

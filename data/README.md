@@ -25,4 +25,5 @@ To download the raw files into this `data/` directory and reconstruct the exact 
 
 ```bash
 python src/download_data.py
-python src/phase1_analysis.py
+python phase1/src/phase1_analysis.py
+```

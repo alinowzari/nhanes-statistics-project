@@ -1,4 +1,5 @@
 import os
+import sys
 import warnings
 import numpy as np
 import pandas as pd
@@ -11,10 +12,12 @@ warnings.filterwarnings("ignore")
 # -------------------------------------------------------------------------
 # 0. DIRECTORY SETUP
 # -------------------------------------------------------------------------
-BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-DATA_DIR = os.path.join(BASE_DIR, "data")
-FIG_DIR = os.path.join(BASE_DIR, "figures")
-REPORT_DIR = os.path.join(BASE_DIR, "reports", "phase1")
+PHASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+BASE_DIR = os.path.dirname(PHASE_DIR)
+sys.path.insert(0, os.path.join(BASE_DIR, "src"))
+from cohort import load_analytical_cohort
+FIG_DIR = os.path.join(PHASE_DIR, "figures")
+REPORT_DIR = os.path.join(PHASE_DIR, "reports")
 
 os.makedirs(FIG_DIR, exist_ok=True)
 os.makedirs(REPORT_DIR, exist_ok=True)
@@ -23,29 +26,7 @@ os.makedirs(REPORT_DIR, exist_ok=True)
 # 1. LOAD RAW DATA & MERGE ON SEQN (Tasks 1, 2, A1, A4)
 # -------------------------------------------------------------------------
 print("Loading NHANES 2021-2023 SAS Transport (.XPT) files...")
-demo_raw = pd.read_sas(os.path.join(DATA_DIR, "DEMO_L.XPT"))
-bmx_raw = pd.read_sas(os.path.join(DATA_DIR, "BMX_L.XPT"))
-bpxo_raw = pd.read_sas(os.path.join(DATA_DIR, "BPXO_L.XPT"))
-
-demo_cols = ["SEQN", "RIDAGEYR", "RIAGENDR", "WTINT2YR", "WTMEC2YR"]
-bmx_cols = ["SEQN", "BMXBMI", "BMXWAIST"]
-bpxo_cols = ["SEQN", "BPXOSY1", "BPXODI1"]
-
-demo = demo_raw[demo_cols].copy()
-bmx = bmx_raw[bmx_cols].copy()
-bpxo = bpxo_raw[bpxo_cols].copy()
-
-n_demo = len(demo)
-n_bmx = len(bmx)
-n_bpxo = len(bpxo)
-
-# Deterministic 1-to-1 inner join on SEQN
-merged = demo.merge(bmx, on="SEQN", how="inner").merge(bpxo, on="SEQN", how="inner")
-n_merged = len(merged)
-
-# Filter to adult population (Age >= 20 years)
-adults = merged[merged["RIDAGEYR"] >= 20].copy()
-n_adults = len(adults)
+df, adults, (n_demo, n_bmx, n_bpxo, n_merged, n_adults) = load_analytical_cohort()
 
 # -------------------------------------------------------------------------
 # 2. DATA QUALITY AUDIT (Task 5)
@@ -56,9 +37,6 @@ missing_sbp = adults["BPXOSY1"].isna().sum()
 missing_dbp = adults["BPXODI1"].isna().sum()
 zero_or_na_wt = (adults["WTMEC2YR"].isna() | (adults["WTMEC2YR"] <= 0)).sum()
 
-# Construct final clean cohort (complete BMI, SBP, and strictly positive MEC weight)
-df = adults.dropna(subset=["BMXBMI", "BPXOSY1", "WTMEC2YR"]).copy()
-df = df[df["WTMEC2YR"] > 0].copy()
 n_final = len(df)
 
 # Check physiological plausibility & logical consistency in final cohort
@@ -94,7 +72,8 @@ df["Age_Group"] = pd.cut(
 
 df["BMI_Category"] = pd.cut(
     df["BMXBMI"],
-    bins=[0, 18.5, 24.999, 29.999, np.inf],
+    bins=[0, 18.5, 25, 30, np.inf],
+    right=False,
     labels=[
         "Underweight (<18.5)",
         "Normal (18.5-24.9)",
@@ -116,7 +95,7 @@ df["BP_Category"] = pd.cut(
 
 def build_frequency_table(dataframe, col_name):
     counts = dataframe[col_name].value_counts(sort=False)
-    unweighted_pct = dataframe[col_name].value_counts(normalize=True, sort=False) * 100
+    unweighted_pct = counts / counts.sum() * 100
     total_w = dataframe["WTMEC2YR"].sum()
     weighted_pct = (
         dataframe.groupby(col_name, observed=False)["WTMEC2YR"].sum() / total_w * 100
@@ -125,7 +104,7 @@ def build_frequency_table(dataframe, col_name):
         "Category": counts.index.astype(str),
         "Count (n)": counts.values,
         "Unweighted (%)": unweighted_pct.values.round(2),
-        "Weighted (%)": weighted_pct.values.round(2),
+        "Weighted (%)": weighted_pct.reindex(counts.index).to_numpy().round(2),
     })
 
 freq_sex = build_frequency_table(df, "Sex")

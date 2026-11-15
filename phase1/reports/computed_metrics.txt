@@ -26,8 +26,8 @@ NHANES 2021-2023 PHASE 1 STATISTICAL OUTPUT LEDGER
 [3] CATEGORICAL FREQUENCY TABLES (Task 6)
 --- Biological Sex ---
 Category  Count (n)  Unweighted (%)  Weighted (%)
-    Male       2619           45.12         51.11
-  Female       3186           54.88         48.89
+    Male       2619           45.12         48.89
+  Female       3186           54.88         51.11
 
 --- Age Cohort ---
            Category  Count (n)  Unweighted (%)  Weighted (%)
@@ -37,8 +37,8 @@ Category  Count (n)  Unweighted (%)  Weighted (%)
 
 --- Clinical BMI Category ---
               Category  Count (n)  Unweighted (%)  Weighted (%)
-   Underweight (<18.5)         83            1.43          1.52
-    Normal (18.5-24.9)       1475           25.41         26.08
+   Underweight (<18.5)         77            1.33          1.42
+    Normal (18.5-24.9)       1481           25.51         26.18
 Overweight (25.0-29.9)       1872           32.25         32.28
         Obese (>=30.0)       2375           40.91         40.12
 
@@ -68,10 +68,10 @@ Elevated SBP Prevalence (SBP >= 130, %)       31.30                27.06        
 [6] DESCRIPTIVE BIVARIATE COMPARISONS (Task 9)
 --- Systolic BP (mmHg) by BMI Category & Sex ---
                        Subgroup    n   Mean    SD  Median   IQR  Weighted Mean
-   Underweight (<18.5) | Female   60 115.45 22.97   111.5 20.25         112.29
-     Underweight (<18.5) | Male   23 114.52 22.99   109.0 12.50         111.51
-    Normal (18.5-24.9) | Female  836 119.56 19.22   115.5 23.00         116.80
-      Normal (18.5-24.9) | Male  639 125.80 18.19   122.0 20.00         123.48
+   Underweight (<18.5) | Female   56 116.52 23.28   112.0 19.75         113.09
+     Underweight (<18.5) | Male   21 114.76 24.07   109.0 12.00         111.42
+    Normal (18.5-24.9) | Female  840 119.47 19.23   115.0 23.00         116.72
+      Normal (18.5-24.9) | Male  641 125.76 18.18   122.0 20.00         123.45
 Overweight (25.0-29.9) | Female  915 121.43 19.45   118.0 26.00         119.16
   Overweight (25.0-29.9) | Male  957 125.39 16.99   123.0 21.00         123.02
         Obese (>=30.0) | Female 1375 121.61 18.90   118.0 25.00         119.78

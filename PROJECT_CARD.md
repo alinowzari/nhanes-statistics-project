@@ -1,54 +1,80 @@
 # Project Card: NHANES 2021–2023 Analysis
 
-* **Author:** Ali Nowzari
-* **Student ID:** 403100292
-* **Track:** Track A — CDC/NCHS National Health and Nutrition Examination Survey (NHANES 2021–2023)
-* **Git Tag:** `phase-1`
-
----
+- **Author:** Ali Nowzari
+- **Student ID:** 403100292
+- **Track:** Track A — CDC/NCHS National Health and Nutrition Examination Survey
+- **Project status:** Phase 1 descriptive analysis and Phase 2 probability analysis complete
+- **Verified Git tag:** `phase-1`
 
 ## 1. Dataset and Cycle
-* **Source:** CDC / NCHS Continuous NHANES August 2021–August 2023 public-use files.
-* **Component Files:**
-  * `DEMO_L.XPT`: Demographics and Survey Design Weights (`RIDAGEYR`, `RIAGENDR`, `WTINT2YR`, `WTMEC2YR`).
-  * `BMX_L.XPT`: Body Measures Examination Data (`BMXBMI`, `BMXWAIST`).
-  * `BPXO_L.XPT`: Oscillometric Blood Pressure Examination Data (`BPXOSY1`, `BPXODI1`).
+
+CDC/NCHS NHANES August 2021–August 2023 public-use files are joined on the participant identifier `SEQN`. The [shared data guide](data/README.md) documents the sources and download command.
+
+| File | Contents used in the project |
+| --- | --- |
+| `DEMO_L.XPT` | Age and recorded sex, interview and examination status, weights, and survey design variables |
+| `BMX_L.XPT` | Body measures, including BMI and waist circumference |
+| `BPXO_L.XPT` | Oscillometric blood pressure measurements, including the first systolic and paired diastolic readings |
 
 ## 2. Working Title
-* An Empirical Investigation of Body Mass Index, Systolic Blood Pressure, and Demographic Structure in US Adults (NHANES 2021–2023).
+
+An Empirical Investigation of Body Mass Index, Systolic Blood Pressure, and Demographic Structure in US Adults (NHANES 2021–2023).
 
 ## 3. Primary Statistical Question
-* Among civilian, non-institutionalized United States adults aged 20 years and older in NHANES 2021–2023 ($N = 5,805$), how do the empirical distributions of Body Mass Index (`BMXBMI`) and first oscillometric Systolic Blood Pressure (`BPXOSY1`) vary across adult age brackets and biological sex, how strongly is `BMXBMI` associated with `BPXOSY1` after accounting for age (`RIDAGEYR`) and biological sex (`RIAGENDR`), and how do complex survey sampling weights (`WTMEC2YR`) modify descriptive and inferential conclusions?
+
+Among US adults aged 20 years or older, how do BMI and first systolic blood pressure (SBP) vary by age and recorded sex? How strongly are BMI and first SBP associated after accounting for age and sex, and how do NHANES survey weights affect the estimates?
+
+- **Phase 1:** Describe the distribution of each measurement and explore patterns across age, sex, and BMI groups.
+- **Phase 2:** Estimate how often BMI ≥ 30 kg/m² and first SBP ≥ 130 mmHg occur separately, jointly, and within subgroups. Compare raw and weighted probabilities, assess departure from the independence benchmark, and evaluate probability models for SBP event counts and individual readings.
+- **Later phases:** Quantify uncertainty for selected estimates and examine the BMI–SBP association after accounting for age and sex.
 
 ## 4. Unit of Observation and Target Population
-* **Unit of Observation:** A single examined human participant uniquely identified by respondent sequence number (`SEQN`), maintaining a strict one-row-per-participant cross-sectional structure.
-* **Analyzed Sample Size:** $N = 5,805$ adult respondents ($\text{Age} \ge 20$ years) with complete MEC body measure and blood pressure records and strictly positive examination weights (`WTMEC2YR > 0`).
-* **Interpretable Target Population:** Civilian, non-institutionalized US adult population aged 20 years and older residing in the 50 states and the District of Columbia.
+
+- **Unit of observation:** One examined participant per row, uniquely identified by `SEQN`.
+- **Target population:** Civilian, noninstitutionalized US adults aged 20 years or older.
+- **Analytical cohort:** All 6,064 examined adults (`RIDSTATR = 2`) appear in the three-file join. Eligibility is verified using examination status and a valid MEC weight. Among those adults, 94 lack BMI, 201 lack first SBP, and 36 lack both. Excluding 259 participants (4.27%) with either measurement missing leaves **5,805 complete cases** for both phases.
 
 ## 5. Key Variables and Measurement Scales
-* `SEQN`: Unique respondent identification key (Qualitative, Nominal).
-* `RIAGENDR`: Biological sex (Qualitative, Binary Nominal: `1 = Male`, `2 = Female`).
-* `RIDAGEYR`: Age in years at screening, top-coded at 80 years (Quantitative, Discrete Ratio).
-* `BMXBMI`: Body Mass Index in $\text{kg/m}^2$ (Quantitative, Continuous Ratio).
-* `BPXOSY1`: First oscillometric systolic blood pressure reading in $\text{mmHg}$ (Quantitative, Continuous Ratio).
-* `WTMEC2YR`: Full sample 2-year Mobile Examination Center weight (Quantitative, Continuous Ratio calibration factor).
-* `Age_Group`: Derived adult age cohort (`20-39`, `40-59`, `60+` years; Qualitative, Ordinal).
-* `BMI_Category`: Derived clinical BMI tier (`Underweight <18.5`, `Normal 18.5-24.9`, `Overweight 25.0-29.9`, `Obese >=30.0`; Qualitative, Ordinal).
-* `BP_Category`: Derived systolic blood pressure tier (`Normal <120`, `Elevated 120-129`, `Stage 1 HTN 130-139`, `Stage 2 HTN >=140`; Qualitative, Ordinal).
 
-## 6. Role of Variables
-* **Primary Quantitative Response / Outcome:** `BPXOSY1` (Systolic Blood Pressure).
-* **Primary Quantitative Explanatory Variable:** `BMXBMI` (Body Mass Index), analyzed univariately in Phase 1 and as the primary adiposity exposure predicting `BPXOSY1` in bivariate and regression analyses.
-* **Demographic Explanatory / Stratification Factors:** `RIDAGEYR` (partitioned into `20–39`, `40–59`, and `60+` cohorts) and `RIAGENDR` (Biological Sex).
-* **Survey Calibration Weight:** `WTMEC2YR` (accounts for unequal selection probabilities, MEC non-response, and post-stratification).
+| Variable | Measurement and role |
+| --- | --- |
+| `SEQN` | Nominal participant identifier and join key |
+| `RIDSTATR` | Nominal participation status used to verify examination eligibility |
+| `BMXBMI` | Quantitative BMI in kg/m², the primary explanatory variable |
+| `BPXOSY1` | Quantitative first oscillometric SBP in mmHg, the primary outcome |
+| `RIDAGEYR` | Age in completed years, top-coded at 80. The ordinal groups are 20–39, 40–59, and 60+ |
+| `RIAGENDR` | Binary nominal recorded sex code (1 = male, 2 = female) |
+| `WTMEC2YR` | Mobile Examination Center (MEC) examination weight used for weighted estimates |
+| `SDMVSTRA`, `SDMVPSU` | Masked strata and primary sampling unit identifiers retained for design-aware inference |
 
-## 7. Question Classification
-* Descriptive, comparative, and observational associative (strictly non-causal).
+Phase 1 groups BMI into four ordered categories using cutoffs at 18.5, 25, and 30 kg/m². It groups first SBP using cutoffs at 120, 130, and 140 mmHg. Phase 2 defines two binary events, **A** for BMI ≥ 30 kg/m² and **B** for first SBP ≥ 130 mmHg. Event B refers to one recorded reading.
 
-## 8. Initial Scientific Hypothesis
-* Central systolic blood pressure (`BPXOSY1`) increases across progressive clinical BMI tiers (`BMXBMI`), with substantial upward shifts and wider dispersion across older age cohorts (`RIDAGEYR`) that partially confound unadjusted marginal BMI-SBP comparisons.
+## 6. Analysis Scope and Phase 2 Results
 
-## 9. Initial Foreseeable Limitations
-* **Observational Cross-Sectional Design:** Lack of temporal precedence and randomization prevents establishing causal mechanisms between adiposity and blood pressure.
-* **Complete-Case Attrition:** Out of $6,064$ eligible adult MEC examinees, $259$ records ($4.27\%$) were excluded due to missing `BMXBMI` ($n = 94$) or `BPXOSY1` ($n = 201$; $36$ missing both).
-* **Right-Censoring / Top-Coding of Age:** NCHS top-codes `RIDAGEYR` at 80 years for disclosure protection, truncating exact age variation among the oldest-old ($\ge 80$ years).
+The project is cross-sectional and observational. Phase 2 uses equal weight per record for raw probabilities, and normalizes MEC weights over the retained records for weighted probabilities. Conditional estimates use the corresponding subgroup denominator.
+
+| Phase 2 event | Count | Raw | MEC weighted |
+| --- | ---: | ---: | ---: |
+| BMI ≥ 30 kg/m² | 2,375 | 40.91% | 40.12% |
+| First SBP ≥ 130 mmHg | 1,817 | 31.30% | 27.06% |
+| Both thresholds | 774 | 13.33% | 12.00% |
+
+The observed joint probability exceeds the independence benchmark by 0.53 percentage points in the raw data and 1.15 points with MEC weighting. These are descriptive differences. The binomial model closely approximates counts in the simulated subsets of 50, and the fitted normal model understates the upper tail of individual SBP readings.
+
+## 7. Working Hypothesis and Limitations
+
+The working hypothesis is that higher BMI is associated with higher first SBP and that age and sex may contribute to the unadjusted pattern. Estimating the adjusted association is a question for a later phase.
+
+- **Observational design:** The cross-sectional data support descriptions and associations. Causal effects require additional evidence and assumptions.
+- **Selection and survey design:** Complete-case exclusions can affect estimates. MEC weights address survey selection and adjustment. Population inference also requires accounting for survey stratification and clustering.
+- **Measurement:** SBP comes from one recorded examination reading. Exact ages above 80 are unavailable in the public-use file.
+
+## 8. Corrections and Deliverables
+
+- **BMI boundary:** Six participants with BMI exactly 18.5 were assigned to the normal BMI category in the corrected analysis. The underweight count fell from 83 to 77. The analytical cohort and the BMI ≥ 30 event count stayed the same.
+- **Weighted sex percentages:** Aligning the totals with the sex labels gives 48.89% male and 51.11% female. The archived Phase 1 PDF reflects the original results.
+
+| Deliverable | Links |
+| --- | --- |
+| Phase 1 | [Guide](phase1/README.md) · [Archived submission](reports/phase1.pdf) · [Corrected numerical ledger](phase1/reports/computed_metrics.txt) |
+| Phase 2 | [Guide and reproducibility instructions](phase2/README.md) · [Submission](reports/phase2.pdf) · [LaTeX source](phase2/reports/phase2.tex) · [Numerical ledger](phase2/reports/computed_metrics.txt) · [Analysis audit](phase2/tables/analysis_audit.json) |

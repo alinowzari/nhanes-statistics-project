@@ -1,0 +1,462 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{iftex}
+\ifPDFTeX\usepackage[utf8]{inputenc}\fi
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,tabularx}
+\usepackage{graphicx,float,caption}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black,citecolor=blue!60!black]{hyperref}
+\graphicspath{{./}{../figures/}{figures/}{phase2/figures/}}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{1.2em}
+\renewcommand{\arraystretch}{1.12}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\emp}{\widehat P}
+\newcommand{\wt}{\widehat P_w}
+\newcommand{\Eemp}{\widehat{\mathrm E}}
+\newcommand{\Vemp}{\widehat{\mathrm{Var}}}
+\newcommand{\Covemp}{\widehat{\mathrm{Cov}}}
+\title{\textbf{Statistical Foundations to Reproducible Research}\\[0.4em]
+\Large Phase 2 Report\\[0.5em]
+\large Probability and Probability Distributions of Body Mass Index\\
+and Systolic Blood Pressure in Adults\\
+NHANES August 2021--August 2023}
+\author{Author: \textbf{Ali Nowzari}\\Student ID: \textbf{403100292}\\
+Track A: CDC/NCHS National Health and Nutrition Examination Survey}
+\date{November 2026 (Aban 1405)}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+This report extends the Phase 1 descriptive analysis of 5,805 examined adults aged 20 years and older to empirical probability and probability models. Two events are defined using body mass index (BMI $\geq30$ kg/m$^2$) and the first systolic blood pressure reading (SBP $\geq130$ mmHg). Their raw marginal probabilities are 40.91\% and 31.30\%, and their joint probability is 13.33\%. Corresponding examination-weighted estimates are 40.12\%, 27.06\%, and 12.00\%. Conditional probabilities vary across BMI, age, and sex groups. The observed joint probability exceeds the product of the marginals under both weighting conventions, a descriptive departure from the independence identity. Counts from 10,000 uniform subsets of 50 participants are closely approximated by a binomial model, with the hypergeometric distribution providing the exact finite-cohort reference. A fitted normal distribution captures part of the central SBP distribution but underestimates its upper tail. Empirical expectation, variance, BMI--SBP covariance, and a Bayes calculation complete the analysis. The report documents corrections to Phase 1 and distinguishes observed patterns from population inference and causal interpretation.
+\end{abstract}
+\newpage
+\tableofcontents
+\newpage
+
+\section{Study Continuity, Analytical Cohort, and Quality Control}
+\subsection{Research question and connection to Phase 1}
+The overall project investigates how BMI and first systolic blood pressure vary with age and sex, how they are associated, and how survey weighting affects the results. Phase 1 established the data sources, cohort, measurement scales, descriptive summaries, and graphical patterns.
+
+Phase 2 addresses the following question:
+\begin{quote}
+Among the retained NHANES adults, how often do the BMI and SBP threshold events occur separately and together, how do their probabilities change across groups, and how well do selected probability models describe the measurements and event counts?
+\end{quote}
+The analysis is cross-sectional and observational. Each row represents one participant identified by \texttt{SEQN}. The quantitative outcome is the first oscillometric reading, \texttt{BPXOSY1}, measured in the mobile examination center (MEC). NHANES records three readings, and the project consistently uses the first \cite{bpxo}. BMI is recorded in \texttt{BMXBMI} \cite{bmx}.
+
+\subsection{Source files and verified sample flow}
+The source files are \texttt{DEMO\_L.XPT} (11,933 rows), \texttt{BMX\_L.XPT} (8,860 rows), and \texttt{BPXO\_L.XPT} (7,801 rows). One-to-one inner joins on \texttt{SEQN} produce 7,801 linked records. Restricting age to 20 years or older produces 6,064 records, all with examination status \texttt{RIDSTATR}=2 \cite{demo}.
+
+\begin{table}[H]
+\centering\small
+\caption{Verified adult sample flow. Counts refer to people.}
+\label{tab:flow}
+\begin{tabularx}{\textwidth}{Xr}
+\toprule Stage & Count\\ \midrule
+Adults aged $\geq20$ in the demographic file & 7,809\\
+Interview-only adults (\texttt{RIDSTATR}=1) & 1,745\\
+Examined adults (\texttt{RIDSTATR}=2) & 6,064\\
+Examined adults present after joining all three files & 6,064\\
+Missing BMI & 94\\
+Missing first SBP & 201\\
+Missing both measurements & 36\\
+Excluded for either missing measurement ($94+201-36$) & 259\\ \midrule
+Final complete-case analytical cohort & \textbf{5,805}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+An independent reconstruction using left joins confirmed the same participant IDs. Every examined adult was represented in the linked files. The 259 exclusions represent 4.27\% of the examined adult cohort. A low missingness percentage alone cannot establish that complete-case estimates are unbiased.
+
+\subsection{Corrections and safeguards carried forward}
+Two coding errors identified after Phase 1 were corrected before Phase 2 calculations:
+\begin{enumerate}
+\item \textbf{Weighted sex percentages.} Weighted totals had been attached to labels by row position. Alignment by category label gives 48.89\% male and 51.11\% female. Raw counts are 2,619 male and 3,186 female.
+\item \textbf{BMI boundary.} Six participants with BMI exactly 18.5 had been included in the underweight category. With intervals $[0,18.5)$, $[18.5,25)$, $[25,30)$, and $[30,\infty)$, the underweight count is 77 and the normal-BMI count is 1,481.
+\end{enumerate}
+The corrected code, statistical ledger, and affected Phase 1 figure incorporate these changes. The archived Phase 1 PDFs contain the original values. All Phase 2 results use the corrected code and the same 5,805 participant records.
+
+The audit checks unique IDs, expected columns, finite measurements, sex codes, age codes, examination status, and measurement ranges. It also verifies the BMI boundaries and sex-weight alignment using small constructed examples. Some XPORT readers decode stored zero examination weights as extremely small positive values. Examination eligibility is therefore checked independently through \texttt{RIDSTATR}. The 1,745 interview-only adults are excluded before analysis.
+
+NHANES uses stratification and clustering \cite{demo}. Unique participant IDs prevent duplicate records; they do not remove dependence induced by the survey design. The retained \texttt{SDMVSTRA} and \texttt{SDMVPSU} variables are available for later design-aware inference.
+
+\section{Events, Variables, and Probability Measures (Task 1)}
+Let $\Omega=\{1,\ldots,N\}$ index the $N=5{,}805$ analytical records. Under the unweighted empirical distribution, one record is selected with probability $1/N$.
+\begin{align}
+X(i)&=\text{BMI of participant }i\quad(\mathrm{kg/m^2}),\\
+Y(i)&=\text{first systolic BP of participant }i\quad(\mathrm{mmHg}),\\
+A&=\{i:X(i)\geq30\}, & A^c&=\{i:X(i)<30\},\\
+B&=\{i:Y(i)\geq130\}, & B^c&=\{i:Y(i)<130\}.
+\end{align}
+Both measurements are treated as quantitative continuous variables, with recorded precision imposed by the measurement process. The event indicator $I_B(i)$ is a binary random variable. Event $B$ describes a threshold on one recorded reading; it is not a diagnosis of hypertension.
+
+\begin{table}[H]
+\centering\small
+\caption{Variables and roles retained from Phase 1.}
+\begin{tabularx}{\textwidth}{lX}
+\toprule Variable & Role\\ \midrule
+\texttt{SEQN} & Participant identifier and join key\\
+\texttt{BMXBMI} & Quantitative BMI, defining $X$ and event $A$\\
+\texttt{BPXOSY1} & Quantitative first SBP, defining $Y$ and event $B$\\
+\texttt{RIDAGEYR} & Age groups 20--39, 40--59, and 60+\\
+\texttt{RIAGENDR} & Recorded sex code, 1 male and 2 female\\
+\texttt{WTMEC2YR} & MEC examination weight $w_i$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For any event $C\subseteq\Omega$, the two probability calculations are
+\begin{equation}
+\emp(C)=\frac{\sum_{i=1}^{N}I_C(i)}{N},
+\qquad
+\wt(C)=\frac{\sum_{i=1}^{N}w_i I_C(i)}{\sum_{i=1}^{N}w_i}.
+\label{eq:probabilities}
+\end{equation}
+The first describes uniform selection from the retained records. The second assigns mass proportional to the examination weights. Examination weights are appropriate for these measurements \cite{bmx,bpxo}. The weighted estimates aim to represent the civilian, non-institutionalized adult population, subject to survey nonresponse, complete-case selection, and the chosen measurement definitions. The denominator is the sum of weights over the retained cohort.
+
+\section{Marginal and Joint Probabilities (Task 2 and A4)}
+\subsection{Joint distribution and marginal totals}
+Table~\ref{tab:joint} partitions the cohort into four mutually exclusive event combinations. Each column of joint probabilities sums to 100\%.
+\begin{table}[H]
+\centering\small
+\caption{Joint distribution of the BMI and SBP events.}
+\label{tab:joint}
+\begin{tabularx}{\textwidth}{XXrrr}
+\toprule
+BMI group & SBP group & Count & Raw & Weighted\\
+\midrule
+BMI < 30 & SBP < 130 & 2,387 & 41.12\% & 44.82\%\\
+BMI < 30 & SBP $\geq$ 130 & 1,043 & 17.97\% & 15.06\%\\
+BMI $\geq$ 30 & SBP < 130 & 1,601 & 27.58\% & 28.12\%\\
+BMI $\geq$ 30 & SBP $\geq$ 130 & 774 & 13.33\% & 12.00\%\\
+Total &  & 5,805 & 100.00\% & 100.00\%\\
+\bottomrule
+\end{tabularx}
+\end{table}
+For example,
+\begin{equation}
+\emp(A\cap B)=\frac{774}{5{,}805}\approx0.133333,
+\end{equation}
+so 13.33\% of the retained participants met both thresholds. Adding the relevant joint cells gives the marginal probabilities in Table~\ref{tab:marginal}.
+\begin{table}[H]
+\centering\small
+\caption{Marginal and joint event probabilities. Differences are weighted minus raw, in percentage points (pp).}
+\label{tab:marginal}
+\begin{tabularx}{\textwidth}{Xrrrr}
+\toprule
+Event & Count & Raw & Weighted & Difference\\
+\midrule
+A $\cdot$ BMI $\geq$ 30 & 2,375 & 40.91\% & 40.12\% & -0.79 pp\\
+B $\cdot$ SBP $\geq$ 130 mmHg & 1,817 & 31.30\% & 27.06\% & -4.24 pp\\
+A $\cap$ B $\cdot$ Both thresholds & 774 & 13.33\% & 12.00\% & -1.33 pp\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The unweighted event probabilities are $2{,}375/5{,}805$ for $A$ and $1{,}817/5{,}805$ for $B$. In the weighted calculation, each numerator is the sum of the weights of people meeting the event.
+
+\subsection{Interpretation of the weighting differences}
+Applying examination weights reduces the SBP-event estimate by 4.24 percentage points and the joint estimate by 1.33 points. These differences show that frequency in the retained sample and a weighted population-oriented estimate can differ. Survey weights combine selection and adjustment factors. This comparison alone cannot isolate the contribution of age, sex, attendance, or any other factor to the change.
+
+All displayed percentages are rounded after calculation. Differences and products use full-precision values, so subtracting two displayed values can produce a slightly different rounded result.
+
+\section{Conditional Probability and Independence (Tasks 3--4; A1)}
+\subsection{Conditional probabilities by BMI, age, and sex}
+For a group $G$ with positive probability,
+\begin{equation}
+\emp(B\mid G)=\frac{\sum_i I_B(i)I_G(i)}{\sum_i I_G(i)},
+\qquad
+\wt(B\mid G)=\frac{\sum_i w_i I_B(i)I_G(i)}{\sum_i w_i I_G(i)}.
+\end{equation}
+The denominator changes from the full cohort to the specified group. For the BMI comparison,
+\begin{equation}
+\emp(B\mid A)=\frac{774}{2{,}375}\approx32.59\%,
+\qquad
+\emp(B\mid A^c)=\frac{1{,}043}{3{,}430}\approx30.41\%.
+\end{equation}
+\begin{table}[H]
+\centering\small
+\caption{Probability of first SBP $\geq130$ within each group. Each grouping variable defines a separate comparison.}
+\label{tab:conditional}
+\begin{tabularx}{\textwidth}{lXrrrr}
+\toprule
+Variable & Group & $n_G$ & $n_{B\cap G}$ & Raw & Weighted\\
+\midrule
+BMI & BMI < 30 & 3,430 & 1,043 & 30.41\% & 25.15\%\\
+BMI & BMI $\geq$ 30 & 2,375 & 774 & 32.59\% & 29.92\%\\
+Age & 20--39 years & 1,482 & 155 & 10.46\% & 10.36\%\\
+Age & 40--59 years & 1,668 & 448 & 26.86\% & 26.53\%\\
+Age & 60+ years & 2,655 & 1,214 & 45.73\% & 46.39\%\\
+Sex & Male & 2,619 & 913 & 34.86\% & 30.20\%\\
+Sex & Female & 3,186 & 904 & 28.37\% & 24.06\%\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The SBP-event probability is higher in the BMI $\geq30$ group under both conventions. It also rises across the three age groups and is higher among males than females. Each comparison conditions on one grouping variable at a time. In particular, the BMI comparison is an unadjusted marginal comparison over the observed mixture of ages and sexes.
+
+\subsection{Descriptive check of the independence identity}
+Independence of $A$ and $B$ would imply
+\begin{equation}
+P(A\cap B)=P(A)P(B),
+\label{eq:independence}
+\end{equation}
+and, when $P(A)>0$, $P(B\mid A)=P(B)$. Table~\ref{tab:independence} compares the observed joint probability with the product of the marginals, separately for each weighting convention.
+\begin{table}[H]
+\centering\small
+\caption{Observed joint probability and independence benchmark.}
+\label{tab:independence}
+\begin{tabularx}{\textwidth}{Xrrr}
+\toprule
+Measure & $P(A\cap B)$ & $P(A)P(B)$ & Difference (pp)\\
+\midrule
+Raw & 13.33\% & 12.81\% & +0.53 pp\\
+Weighted & 12.00\% & 10.86\% & +1.15 pp\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The observed joint probability exceeds the independence benchmark by 0.53 percentage points under uniform record selection and 1.15 points under examination weighting. Thus the empirical distributions depart from exact independence in the direction of positive association between the threshold events. The differences are descriptive. Evaluating their sampling uncertainty would require formal inference with an appropriate sampling model. These results do not establish a causal effect of BMI on SBP.
+
+\section{Discrete Count Model (Task 5 and A2)}
+\subsection{Definition and binomial assumptions}
+Let $K$ count participants satisfying $B$ in a group of $m=50$. If the trials had a common event probability $p$ and were independent, then
+\begin{equation}
+K\sim\operatorname{Binomial}(m,p),
+\qquad
+P(K=k)=\binom{m}{k}p^k(1-p)^{m-k}.
+\end{equation}
+The reference parameter is the raw cohort probability
+$p=\emp(B)=1{,}817/5{,}805\approx0.313006$. The model implies
+\begin{equation}
+\mathrm E[K]=mp\approx15.650,
+\qquad
+\mathrm{Var}(K)=mp(1-p)\approx10.752.
+\end{equation}
+
+\subsection{Equal-size subsets and the exact finite-cohort reference}
+Using NumPy's default random generator with seed 2026, the analysis selects 10,000 uniform subsets of 50 distinct participants. Each subset starts from the full cohort. Within a subset, sampling is without replacement, so the draws are dependent. The exact count distribution for this experiment is
+\begin{equation}
+K\sim\operatorname{Hypergeometric}(N=5{,}805,M=1{,}817,m=50),
+\end{equation}
+where $M$ is the number of records meeting $B$. Its mass function and variance are
+\begin{align}
+P(K=k)&=\frac{\binom{M}{k}\binom{N-M}{m-k}}{\binom{N}{m}},\\
+\mathrm{Var}(K)&=mp(1-p)\frac{N-m}{N-1}\approx10.661.
+\end{align}
+The correction slightly reduces the variance. The sampling fraction is $50/5{,}805\approx0.86\%$.
+\begin{table}[H]
+\centering\small
+\caption{Simulated and theoretical moments of the threshold-event count.}
+\label{tab:counts}
+\begin{tabularx}{\textwidth}{Xrr}
+\toprule
+Distribution & Mean count & Variance (count$^2$)\\
+\midrule
+Simulated subsets & 15.648 & 10.774\\
+Binomial & 15.650 & 10.752\\
+Exact hypergeometric & 15.650 & 10.661\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{sbp_binomial_counts.png}
+\caption{Count distribution for 10,000 uniform subsets of 50. Bars give simulated frequencies, and the curves give binomial and exact hypergeometric probabilities. Each event is first SBP $\geq130$ mmHg.}
+\label{fig:counts}
+\end{figure}
+The simulated frequencies follow both reference distributions closely. Across the possible counts, the largest absolute binomial--hypergeometric probability difference is 0.052 percentage points. This supports the binomial approximation for this small-subset experiment. The simulated variance, 10.774, differs slightly from the exact 10.661 because only a finite number of subsets was drawn.
+
+This exercise samples from a fixed empirical cohort with equal selection chances. It does not reconstruct the NHANES survey design. Its close fit therefore provides evidence about the specified subset experiment, rather than about independence of the original survey observations.
+
+\section{SBP Distribution and Empirical Moments (Tasks 6--7; A3)}
+\subsection{Expectation and variance}
+For uniform selection from the retained cohort,
+\begin{equation}
+\Eemp[Y]=\bar y=\frac{1}{N}\sum_i y_i,\qquad
+\Vemp(Y)=\frac{1}{N}\sum_i(y_i-\bar y)^2.
+\end{equation}
+\begin{table}[H]
+\centering\small
+\caption{Unweighted empirical moments of first SBP.}
+\label{tab:moments}
+\begin{tabularx}{\textwidth}{Xr}
+\toprule
+Empirical moment & Value\\
+\midrule
+Mean & 123.02 mmHg\\
+Variance & 340.98 mmHg$^2$\\
+Standard deviation & 18.47 mmHg\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The mean is the expected reading for a uniformly selected record. The variance is the mean squared departure from that value. Its square root, 18.47 mmHg, describes spread in the original measurement units.
+
+The empirical distribution assigns mass $1/N$ to each record, so its variance uses denominator $N$. Phase 1 used denominator $N-1$ for the sample variance estimator. These are distinct conventions with different purposes. The current empirical SD and Phase 1 sample SD both round to 18.47 mmHg.
+
+\subsection{Normal approximation and graphical assessment}
+A normal distribution is fitted to the unweighted SBP readings by maximum likelihood, using mean $\bar y=123.02$ mmHg and fitted SD 18.47 mmHg. The fitted variance uses denominator $N$, matching the empirical variance above. Figure~\ref{fig:normal} compares its density with a histogram and compares its quantiles with the ordered observations. The Q--Q plotting positions are $(i-0.5)/N$ for $i=1,\ldots,N$.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{sbp_normal_diagnostics.png}
+\caption{Unweighted distribution of first SBP and fitted normal model. The Q--Q reference line represents exact agreement of observed and fitted quantiles.}
+\label{fig:normal}
+\end{figure}
+The histogram has a long right tail. The Q--Q points show systematic departures in both tails, especially among the largest readings. The adjusted sample skewness is $+0.904$, and the median is 121.00 mmHg. The model gives a rough representation of central location, with substantial limitations for tail probabilities.
+\begin{table}[H]
+\centering\small
+\caption{Normal-model diagnostics and empirical distribution summaries.}
+\label{tab:normal}
+\begin{tabularx}{\textwidth}{Xr}
+\toprule
+Diagnostic & Value\\
+\midrule
+Fitted normal mean & 123.02 mmHg\\
+Fitted normal SD & 18.47 mmHg\\
+Sample median & 121.00 mmHg\\
+Adjusted sample skewness & 0.904\\
+Observed range & 75--225 mmHg\\
+Tukey fences (1.5 $\times$ IQR) & 75.5--167.5 mmHg\\
+Readings below lower fence & 2\\
+Readings above upper fence & 132\\
+Observed proportion at or above 160 mmHg & 4.00\%\\
+Fitted normal probability at or above 160 mmHg & 2.26\%\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{table}[H]
+\centering\small
+\caption{Observed and fitted normal quantiles.}
+\label{tab:quantiles}
+\begin{tabularx}{\textwidth}{Xrr}
+\toprule
+Percentile & Observed (mmHg) & Normal model (mmHg)\\
+\midrule
+1\% & 88.0 & 80.1\\
+5\% & 98.0 & 92.6\\
+50\% & 121.0 & 123.0\\
+95\% & 156.8 & 153.4\\
+99\% & 180.0 & 166.0\\
+\bottomrule
+\end{tabularx}
+\end{table}
+For the illustrative threshold of 160 mmHg, the observed proportion is 4.00\%, while the fitted continuous normal model gives 2.26\%. This diagnostic uses the model's survival probability directly at 160, without a rounding correction. The observed 99th percentile is 180.0 mmHg, compared with 166.0 mmHg under the model. The fitted normal underestimates this upper tail.
+
+The Tukey fences are 75.5 and 167.5 mmHg. Two observations lie below the lower fence and 132 above the upper fence. All readings were retained under the Phase 1 inclusion rules. A statistical outlier flag alone does not identify a data error or establish a participant's clinical condition. A large cohort also does not imply a normal distribution of individual readings.
+
+\section{Two Quantitative Variables and Covariance (Task 8)}
+For a group $G$ of size $n_G$, define its empirical covariance by
+\begin{equation}
+\Covemp_G(X,Y)=\frac{1}{n_G}
+\sum_{i\in G}(x_i-\bar x_G)(y_i-\bar y_G).
+\end{equation}
+The calculation uses each group's own means and gives every record equal mass within that group.
+\begin{table}[H]
+\centering\small
+\caption{Unweighted empirical BMI--SBP covariance, in $(\mathrm{kg/m^2})\times\mathrm{mmHg}$.}
+\label{tab:covariance}
+\begin{tabularx}{\textwidth}{Xrr}
+\toprule
+Group & Participants & Covariance\\
+\midrule
+All adults & 5,805 & 2.81\\
+Age 20--39 & 1,482 & 11.64\\
+Age 40--59 & 1,668 & 9.24\\
+Age 60+ & 2,655 & -5.87\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Overall covariance is positive. Within the 20--39 and 40--59 groups it is also positive, while within the 60+ group it is negative. A positive sign means the average product of paired deviations from the group means is positive. The scatterplots show substantial spread and no tight overall linear pattern.
+
+Covariance carries units $(\mathrm{kg/m^2})\times\mathrm{mmHg}$ and depends on the scale and spread of both variables. Its magnitude alone is insufficient to compare association strength across groups. The age-group differences motivate later adjusted analysis, while broad age stratification leaves other sources of variation and confounding unresolved.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth]{bmi_sbp_scatter.png}
+\caption{BMI and first SBP for all participants and within the three age groups. Each point represents one participant. Shared axes permit visual comparison of location and spread across panels.}
+\label{fig:scatter}
+\end{figure}
+Task 4 concerns two threshold indicators, whereas this section concerns the continuous measurements. Thresholding and averaging within groups summarize different aspects of the same joint data.
+
+\section{Bayes' Theorem (Task 9)}
+The conditioning can be reversed to ask how common event $A$ is among participants meeting $B$. For either consistent probability measure,
+\begin{equation}
+P(A\mid B)=\frac{P(B\mid A)P(A)}{P(B)},\qquad P(B)>0.
+\end{equation}
+Using the unweighted counts,
+\begin{equation}
+\emp(A\mid B)=
+\frac{(774/2{,}375)(2{,}375/5{,}805)}{1{,}817/5{,}805}
+=\frac{774}{1{,}817}\approx42.60\%.
+\end{equation}
+Thus 42.60\% of participants meeting the SBP threshold also have BMI $\geq30$. Knowing that $B$ occurred changes the empirical probability of $A$ from 40.91\% overall to 42.60\% in that subgroup.
+\begin{table}[H]
+\centering\small
+\caption{Bayes calculations and direct conditional-probability checks.}
+\label{tab:bayes}
+\begin{tabularx}{\textwidth}{Xrrrrr}
+\toprule
+Measure & $P(A)$ & $P(B)$ & $P(B\mid A)$ & \shortstack{$P(A\mid B)$\\Bayes} & \shortstack{$P(A\mid B)$\\Direct}\\
+\midrule
+Raw & 40.91\% & 31.30\% & 32.59\% & 42.60\% & 42.60\%\\
+Weighted & 40.12\% & 27.06\% & 29.92\% & 44.36\% & 44.36\%\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The examination-weighted calculation changes the probability from 40.12\% overall to 44.36\% conditional on $B$. Directly dividing the total weight of participants meeting both events by the total weight of participants meeting $B$ gives the same value. This is an empirical conditional-probability update. All terms in each calculation use the same weighting convention.
+
+\section{Interpretation, Limitations, and Continuation}
+The threshold analysis describes positive empirical association between BMI $\geq30$ and first SBP $\geq130$. Conditional probabilities also differ across age and sex groups. These findings establish observed patterns in the retained data. Statistical uncertainty and an age- and sex-adjusted BMI association remain questions for later phases.
+
+Several limitations constrain interpretation:
+\begin{itemize}
+\item \textbf{Selection and weighting.} The analysis retains participants with both primary measurements available. MEC weights account for survey selection and adjustment, but they do not automatically correct every bias introduced by complete-case exclusion.
+\item \textbf{Measurement definitions.} The outcome is one recorded SBP reading. The BMI threshold is a measurement-based event. Pregnancy and treatment status are not used to restrict or stratify this analysis, so the results should be interpreted using those exact event definitions.
+\item \textbf{Observational design.} Age, sex, medication use, and other factors may contribute to the patterns. The analyses performed here do not establish the mechanism behind an association or its causal direction.
+\item \textbf{Survey dependence.} One row per participant controls duplication. Design-aware variance estimation would additionally need to address clustering, stratification, and weights.
+\item \textbf{Model scope.} The binomial approximation applies to the simulated subset design. The fitted normal has visible tail discrepancies for individual SBP readings.
+\end{itemize}
+Phase 3 can evaluate uncertainty for selected means and proportions. Later regression can examine the BMI--SBP association while accounting for age and sex. The refined question for that later analysis is whether BMI remains associated with first SBP after accounting for age and sex, and whether the estimated association changes when the survey design is incorporated. The present descriptive results motivate that question but do not answer it.
+
+\appendix
+\section{Reproducibility and Requirement Coverage}
+From the repository root, the complete analysis and independent audit run as follows:
+\begin{verbatim}
+python phase2/src/phase2_analysis.py
+python phase2/validate_analysis.py
+\end{verbatim}
+The shared cohort loader is \path{src/cohort.py}. The main Phase 2 script runs all nine tasks and generates four Markdown table files and three figures. The separate numerical ledger, \path{computed_metrics.txt}, includes the tables, cohort checks, input hashes, and environment record. All reported probabilities are calculated before rounding.
+
+The audit confirms cohort IDs through an independent join strategy, checks missingness and key coding boundaries, and verifies selected moments and probability identities. A clean run from another working directory reproduced the numerical outputs and figures. Software versions and SHA-256 input hashes are recorded in \texttt{phase2/tables/analysis\_audit.json}. A passed computational audit supports reproducibility and arithmetic consistency; study-design limitations still apply.
+
+\begin{table}[H]
+\centering\small
+\caption{Mapping of the report to Phase 2 requirements \cite{brief}.}
+\begin{tabularx}{\textwidth}{lX}
+\toprule Requirement & Location\\ \midrule
+Task 1 & Section 2, events and random variables\\
+Task 2 and A4 & Section 3, marginal/joint and weighted probabilities\\
+Task 3 and A1 & Section 4, conditional probabilities in subgroups\\
+Task 4 & Section 4, independence benchmark\\
+Task 5 and A2 & Section 5, equal-size subset counts and binomial model\\
+Task 6 and A3 & Section 6, normal diagnostics, skewness, and outliers\\
+Task 7 & Section 6, empirical expectation and variance\\
+Task 8 & Section 7, scatterplots and covariance\\
+Task 9 & Section 8, Bayes calculation and direct verification\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+\begin{thebibliography}{9}
+\raggedright
+\bibitem{demo} CDC/NCHS. \emph{NHANES August 2021--August 2023: Demographic Variables and Sample Weights (DEMO\_L)}.
+\url{https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/DEMO_L.htm}
+\bibitem{bmx} CDC/NCHS. \emph{NHANES August 2021--August 2023: Body Measures (BMX\_L)}.
+\url{https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/BMX_L.htm}
+\bibitem{bpxo} CDC/NCHS. \emph{NHANES August 2021--August 2023: Blood Pressure -- Oscillometric Measurements (BPXO\_L)}.
+\url{https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/BPXO_L.htm}
+\bibitem{brief} Course teaching team. \emph{From Statistical Foundations to Reproducible Research}. Statistics project specification, Fall 1405, Phase 2, pp.~8--10.
+\end{thebibliography}
+\end{document}
+

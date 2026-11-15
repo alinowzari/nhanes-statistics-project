@@ -1,0 +1,31 @@
+{
+  "status": "passed",
+  "cohort_size": 5805,
+  "examined_adults_before_missingness": 6064,
+  "excluded_missing_measurements": 259,
+  "raw_file_sha256": {
+    "DEMO_L.XPT": "ca4374a158b493b8b0163e1388da21d57a18d1b9cecff2aa4e2fa2bec494fe23",
+    "BMX_L.XPT": "44440c416d9ad709e8b1708a5975378ab4d5b18edc39eb5015c2ae7186500170",
+    "BPXO_L.XPT": "189aa9bed689d2c69cf8d780b01de85073276fea5694dd52cdf696229f9054a6"
+  },
+  "versions": {
+    "python": "3.13.7",
+    "pandas": "3.1.0",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  },
+  "checks": [
+    "independent cohort reconstruction",
+    "ID uniqueness",
+    "missingness",
+    "BMI category boundaries",
+    "sex weights with reversed row order",
+    "joint event counts",
+    "conditional denominators",
+    "empirical moments",
+    "direct Bayes",
+    "binomial and hypergeometric moments",
+    "normal fit"
+  ]
+}
