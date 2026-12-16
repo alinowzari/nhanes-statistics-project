@@ -1,9 +1,13 @@
 import os
 import requests
+import sys
 import tempfile
 from pathlib import Path
 
-from cohort import read_component, DEMO_COLUMNS, BODY_COLUMNS, BP_COLUMNS
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from src.cohort import read_component, DEMO_COLUMNS, BODY_COLUMNS, BP_COLUMNS
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
 os.makedirs(DATA_DIR, exist_ok=True)

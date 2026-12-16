@@ -1,0 +1,279 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,booktabs,tabularx,graphicx}
+\usepackage[font=small,labelfont=bf,hypcap=false]{caption}
+\usepackage{xcolor}
+\definecolor{inkblue}{HTML}{173D5A}
+\usepackage[colorlinks=true,linkcolor=inkblue,urlcolor=inkblue,citecolor=inkblue]{hyperref}
+\hypersetup{pdftitle={Phase 3 | Body Mass Index and First Systolic Blood Pressure},
+  pdfauthor={Ali Nowzari}}
+\graphicspath{{../figures/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.56em}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\pp}{percentage points}
+\newcommand{\mm}{\ensuremath{\mathrm{mmHg}}}
+\newcommand{\ci}[2]{\ensuremath{[#1,\,#2]}}
+\newcommand{\varname}[1]{\texttt{#1}}
+\newcommand{\pagehead}[1]{\newpage\section{#1}}
+\begin{document}
+
+{\color{inkblue}\small STATISTICS PROJECT \quad \textbar\quad PHASE 3 \quad \textbar\quad TRACK A\par}
+\vspace{0.65em}
+{\LARGE\bfseries Body Mass Index and First\\Systolic Blood Pressure\par}
+{\large Sampling, estimation, and inference in NHANES 2021--2023\par}
+{\small Ali Nowzari \enspace\textbullet\enspace Student ID 403100292\par}
+\vspace{0.25em}
+\hrule
+\vspace{0.45em}
+
+\subsection*{Abstract}
+Among adults aged 20 or older in the August 2021--August 2023 NHANES examination cycle, the estimated proportion with first systolic blood pressure (SBP) at or above 130 \mm{} was 29.92\% in the BMI $\geq30$ kg/m$^2$ group and 25.15\% in the BMI $<30$ group. The survey-weighted, unadjusted difference was \textbf{4.77 \pp} (95\% confidence interval 1.73 to 7.81, $p=0.0044$). In a supporting analysis, mean first SBP differed across age groups, with the largest contrast between adults aged 60 or older and those aged 20--39 (16.15 \mm{}). An equal-probability simulation illustrated the reduction in standard error as sample size increased. A bootstrap and a rank-based interval for the unweighted 95th percentile both spanned 155--158 \mm{}. The primary result describes a group association for a single examination reading.
+
+\section{Research question and analytical cohort}
+How much does the proportion with first SBP $\geq130$ \mm{} differ between adults with BMI $\geq30$ kg/m$^2$ and adults with BMI $<30$ kg/m$^2$? Phase 1 described the measurements and Phase 2 estimated the threshold proportions. Phase 3 estimates the uncertainty around the BMI difference and tests it against zero. The supporting question asks whether mean first SBP differs among adults aged 20--39, 40--59, and 60 or older.
+
+The target population is civilian, noninstitutionalized U.S. adults aged 20 or older during the survey cycle \cite{demo}. Each observation represents one participant in a cross-sectional examination. We linked the demographic, body measures, and oscillometric blood pressure files by participant ID (\varname{SEQN}) \cite{demo,bmx,bpxo}. BMI is \varname{BMXBMI}, age is \varname{RIDAGEYR}, and first SBP is \varname{BPXOSY1}.
+
+\begin{center}
+\captionof{table}{Examination sample and adult complete-case cohort.}
+\begin{tabularx}{\linewidth}{@{}Xr@{}}
+\toprule
+Stage & Participants\\ \midrule
+Examined participants in the survey design & 8,860\\
+Examined adults aged 20 or older & 6,064\\
+Adults missing BMI, first SBP, or both & 259\\
+Adults with both measurements & 5,805\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Of the examined adults, 94 lacked BMI and 201 lacked first SBP, with 36 lacking both. Excluding these records removed 4.27\% of examined adults. The complete-case domain contains 1,817 readings at or above the threshold.
+
+\pagehead{Estimators, survey design, and hypotheses}
+Let $Y$ be first SBP and let $Z=\mathbf{1}(Y\geq130)$ indicate a reading at or above 130 \mm. The two population parameters are the mean $\mu=E(Y)$ and the proportion $p=E(Z)$. For either outcome $V$ and a domain $D$ such as all eligible adults or a BMI group, we estimate its mean by
+\[
+ \widehat{\theta}_D =
+ \frac{\sum_i w_i I(i\in D)V_i}{\sum_i w_i I(i\in D)},
+\]
+where $w_i$ is the mobile examination center (MEC) weight \varname{WTMEC2YR}. These weights reflect differences in selection probabilities and include adjustments for response and population calibration \cite{demo,variance}. Each raw estimate gives equal weight to every person.
+
+For first SBP $\geq130$ \mm, we sum the weights of the 1,817 adults who reached the threshold and divide by the total weight of all 5,805 adults.
+\[
+  \widehat p_{\mathrm{raw}}=\frac{1{,}817}{5{,}805}=31.30\%,
+  \qquad
+  \widehat p_{\mathrm{MEC}}=
+  \frac{63{,}660{,}569.84}{235{,}252{,}545.96}=27.06\%.
+\]
+The 1,817 adults had a lower average weight than the full sample, reducing their weighted share.
+
+\subsection*{Design-based uncertainty}
+We defined the survey design using all 8,860 examined participants and assigned zero analysis contributions to those outside the complete-case domain. We used masked strata (\varname{SDMVSTRA}) and primary sampling units (PSUs, indexed within each stratum by \varname{SDMVPSU}). Taylor linearization uses each participant's contribution
+\[
+ u_i = \frac{w_i\bigl(V_i-\widehat{\theta}_D\bigr)}{\sum_{j\in D}w_j},
+ \qquad i\in D.
+\]
+We estimate variance from within-stratum differences in PSU totals of $u_i$ \cite{variance}. For group differences, subtracting contributions before computing the variance accounts for covariance. Every group spans all 30 PSUs in 15 strata, giving $30-15=15$ design degrees of freedom. Pointwise 95\% intervals use $\widehat{\theta}\pm2.131\,\mathrm{SE}$.
+
+\subsection*{Hypotheses and analysis plan}
+\textbf{BMI.} For $\Delta=p_{\mathrm{BMI}\geq30}-p_{\mathrm{BMI}<30}$, we test $H_0\colon\Delta=0$ against $H_1\colon\Delta\ne0$ with a survey Wald $t$ test at $\alpha=0.05$. Each adult contributes one reading. The groups are unpaired but can share PSUs.
+
+\textbf{Age.} We test $H_0\colon\mu_{20\text{--}39}=\mu_{40\text{--}59}=\mu_{60+}$ against the alternative that at least one mean differs. We use an adjusted survey Wald $F$ test at $\alpha=0.05$ and Bonferroni adjustment for three two-sided pairwise comparisons. Unweighted Welch ANOVA illustrates the same comparison under independent sampling with unequal variances.
+
+Survey inference assumes positive weights, adequate coverage of sampled clusters, and valid Taylor and $t$ or $F$ approximations. Generalization also depends on how well adults with complete measurements represent the target population.
+
+\pagehead{Sampling distribution and population estimates}
+\subsection*{Sampling distribution of the mean}
+At each sample size we drew 5,000 samples with replacement from the 5,805 first SBP readings, with equal probability per draw (NumPy seed 2026). The standard error (SE) is the standard deviation of an estimator across repeated samples. We estimate it using the spread of the 5,000 simulated means at each size. Under independent draws from these readings, the theoretical SE is $18.466/\sqrt n$ \mm, where 18.466 \mm{} is the empirical SD using denominator 5,805.
+
+\begin{center}
+\includegraphics[width=0.96\linewidth]{sbp_sampling_distribution.png}
+\captionof{figure}{Simulated means of first SBP under equal-probability sampling. Both panels use the same axes and bins. The dashed line marks the empirical mean of 123.017 \mm.}
+\end{center}
+
+\begin{center}
+\small
+\captionof{table}{Center and spread of the repeated sample means. SBP and SEs are in \mm.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrr@{}}
+\toprule
+Sample size & Average of sample means & Simulated SE & Theoretical SE\\ \midrule
+50  & 123.028 & 2.600 & 2.611\\
+200 & 123.045 & 1.301 & 1.306\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+Both simulated centers are near 123.017 \mm. Quadrupling the sample size halves the theoretical SE, and the observed spread falls by approximately the same factor. These SEs describe the simulation's independent draws from the observed records.
+
+\subsection*{NHANES population estimates}
+\begin{center}
+\small
+\captionof{table}{Raw and weighted estimates for 5,805 adults. SEs for proportions are in \pp{} (pp).}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Quantity & Raw estimate & Weighted estimate & Design SE & 95\% CI\\ \midrule
+Mean first SBP (\mm) & 123.02 & 121.22 & 0.348 & \ci{120.48}{121.96}\\
+First SBP $\geq130$ \mm{} (\%) & 31.30 & 27.06 & 0.869 pp & \ci{25.21}{28.91}\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+For the threshold proportion, $2.131\times0.869$ gives a margin of about 1.85 \pp. If we repeated the survey and the same analysis many times, about 95\% of the resulting intervals would contain the true population proportion under the method's assumptions.
+
+\pagehead{First SBP threshold by BMI group}
+
+\begin{center}
+\small
+\captionof{table}{First SBP $\geq130$ \mm{} by BMI group. The event count and denominator are raw counts.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+BMI (kg/m$^2$) & Adults & Threshold events & Raw proportion & Weighted proportion\\ \midrule
+$<30$    & 3,430 & 1,043 & 30.41\% & 25.15\%\\
+$\geq30$ & 2,375 & 774   & 32.59\% & 29.92\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\begin{center}
+\small
+\captionof{table}{Difference for BMI $\geq30$ minus BMI $<30$. Estimate, SE, and CI are in \pp.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Method & Difference & Design SE & 95\% CI & Test statistic & Two-sided $p$\\ \midrule
+Survey Wald & $+4.77$ & 1.426 & \ci{+1.73}{+7.81} & $t(15)=3.347$ & 0.0044\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+The weighted difference is 4.77 \pp, or about five more threshold readings per 100 adults in the BMI $\geq30$ group. The confidence interval spans roughly two to eight additional readings per 100 adults. The unweighted gap is 2.18 \pp. The larger weighted gap reflects how the examination weights change the contribution of the records within each group. Both differences were calculated before rounding the proportions.
+
+If the two population proportions were equal and the design-based approximation held, the probability of an absolute $t$ statistic at least as large as 3.347 would be about 0.44\%. We reject equality at the 5\% level. The confidence interval also excludes zero.
+
+\section{Mean first SBP across age groups}
+\subsection*{Assumption checks and unweighted one-way ANOVA}
+
+\begin{center}
+\small
+\captionof{table}{Raw first SBP distributions by age. Means, SDs, medians and ranges are in \mm.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Age (years) & Adults & Mean & SD & Median & Range & Skewness & Outside fences\\ \midrule
+20--39 & 1,482 & 113.42 & 12.60 & 112 & 78--168 & 0.54 & 20\\
+40--59 & 1,668 & 121.38 & 16.73 & 120 & 80--210 & 0.88 & 41\\
+60+    & 2,655 & 129.40 & 19.69 & 127 & 75--225 & 0.72 & 54\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+All groups are right-skewed, and the spread increases with age. The final column counts observations below the first quartile minus 1.5 interquartile ranges or above the third quartile plus 1.5 interquartile ranges. We retained all valid measurements. The median-based Brown--Forsythe check for equal spreads gives $F=112.61$ and $p=1.04\times10^{-48}$ under the independent-observation model. Together with the group SDs, it motivates Welch's ANOVA. The large groups support a normal approximation for the group means despite skewness in individual readings.
+
+Under independent sampling with equal age-group means, the probability of a Welch statistic at least as large as $507.68$ is approximately $2.16\times10^{-195}$. The raw mean difference between adults aged 60+ and 20--39 was 15.98 \mm{} (Bonferroni interval 14.78 to 17.19 \mm{} for 95\% family coverage across three pairs). Participants from the same PSU may have correlated readings, so we use the survey analysis for population inference.
+
+\newpage
+\subsection*{Survey-weighted age differences}
+
+\begin{center}
+\small
+\captionof{table}{MEC-weighted first SBP means and pointwise 95\% confidence intervals.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Age (years) & Adults & Mean (\mm) & Design SE (\mm) & 95\% CI (\mm)\\ \midrule
+20--39 & 1,482 & 113.51 & 0.487 & \ci{112.47}{114.54}\\
+40--59 & 1,668 & 121.44 & 0.455 & \ci{120.47}{122.41}\\
+60+    & 2,655 & 129.66 & 0.597 & \ci{128.38}{130.93}\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\begin{center}
+\includegraphics[width=0.96\linewidth]{age_sbp_intervals.png}
+\captionof{figure}{Each dot marks the estimated population mean for one age group. The horizontal bars give pointwise 95\% confidence intervals for those means.}
+\end{center}
+
+\subsection*{Which age groups differ?}
+The adjusted Wald test compares both older groups with the youngest group jointly, accounting for covariance between the two differences \cite{stata}. If the three population means were equal, the approximate probability of observing $F(2,14)\geq416.96$ would be $3.34\times10^{-13}$. We reject equality at the 5\% level.
+
+A difference in just one group can produce a large overall $F$ statistic. To determine which groups differ and by how much, we estimate each pairwise difference directly. The intervals below account for testing three pairs and for sampling clusters shared by the groups.
+
+\begin{center}
+\small
+\captionof{table}{Survey-weighted age contrasts. Intervals are simultaneous 95\% Bonferroni intervals for the three differences.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Older minus younger (years) & Difference (\mm) & 95\% CI (\mm) & Adjusted $p$\\ \midrule
+40--59 minus 20--39 & $+7.93$  & \ci{+6.61}{+9.25}   & $1.97\times10^{-10}$\\
+60+ minus 20--39    & $+16.15$ & \ci{+14.44}{+17.86} & $2.88\times10^{-13}$\\
+60+ minus 40--59    & $+8.22$  & \ci{+6.07}{+10.36}  & $9.81\times10^{-8}$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+Each two-sided interval uses the $t$ critical value for $\alpha/3$ with 15 design degrees of freedom. We multiply each unadjusted $p$-value by three, capped at one. All three intervals lie above zero, so each older group has a higher estimated mean than the younger group in its comparison. The two adjacent gaps are close to 8 \mm{} each. The oldest and youngest groups differ by 16.15 \mm{}.
+
+\pagehead{Summary of hypothesis tests}
+\begin{center}
+\small
+\captionof{table}{Decisions at $\alpha=0.05$. The BMI test compares threshold proportions. Both age tests compare three means under their respective sampling models.}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrl@{}}
+\toprule
+Test & Statistic & $p$-value & Decision\\ \midrule
+BMI, survey Wald & $t(15)=3.347$ & 0.0044 & Reject $H_0$\\
+Age, Welch ANOVA & $F(2,3672.46)=507.68$ & $2.16\times10^{-195}$ & Reject $H_0$\\
+Age, survey Wald & $F(2,14)=416.96$ & $3.34\times10^{-13}$ & Reject $H_0$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+Table~5 gives the BMI difference and its confidence interval. Section~5 reports the unweighted age contrast. Tables~7 and~8 give survey estimates and intervals for the age groups and their differences. Both age tests use the same participants.
+
+\section{Bootstrap uncertainty for the upper tail}
+\subsection*{Why the 95th percentile?}
+In Phase 2 the fitted normal model placed the 95th percentile of first SBP at 153.4 \mm. The observed cutoff for the highest 5\% of readings was 156.8 \mm. We chose this percentile to examine the upper tail where the fitted model fell short.
+
+The usual $s/\sqrt{n}$ formula estimates the standard error of a sample mean under independent sampling. A percentile depends on the order of the readings and on how closely they cluster near the cutoff. We therefore estimated its uncertainty by resampling participants and compared the result with an interval based on ranks.
+
+\subsection*{Two intervals for the same percentile}
+We sorted the 5,805 unweighted readings and interpolated at one-based rank $1+0.95(n-1)=5{,}514.8$. With seed 2026, we drew 5,000 bootstrap samples of 5,805 adults each, with replacement and equal probability per draw. We recalculated the percentile in each sample and took the 2.5th and 97.5th percentiles of those estimates as the interval endpoints.
+
+For independent draws from a continuous distribution, the number of observations below the true 95th percentile is binomial with $n=5{,}805$ and probability 0.95 \cite{sas}. The binomial tails select ranks 5,482 and 5,548. The resulting interval has 95.32\% coverage under this continuous model.
+
+\begin{center}
+\small
+\captionof{table}{Intervals for the unweighted 95th percentile under independent sampling.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Method & 95\% CI (\mm) & Width (\mm)\\ \midrule
+Percentile bootstrap & \ci{155.0}{158.0} & 3.0\\
+Binomial order statistics & \ci{155.0}{158.0} & 3.0\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+The readings were recorded in whole \mm. Twenty-five adults had a reading of 155 \mm{} and 22 had a reading of 158 \mm. Several neighboring ranks therefore give the same value at either endpoint. This helps explain why the methods agree here. Both intervals describe uncertainty under the independent, equal-probability model used in this exercise.
+
+\pagehead{Discussion and conclusion}
+\subsection*{Age composition and other limitations}
+Adults aged 40--59 accounted for 38.94\% of the weighted BMI $\geq30$ group and 30.36\% of the weighted BMI $<30$ group. Mean first SBP also varied across age groups. Differences in age composition could therefore contribute to the observed BMI gap. The age comparison alone cannot quantify that contribution.
+
+The study is cross-sectional, so the group comparison supports an association and leaves its causes unresolved. A single reading may differ from a person's usual blood pressure. The estimated proportions refer to the first examination reading only.
+
+Examination weights account for survey selection and examination response. A further 259 examined adults lacked BMI, first SBP, or both. If their measurements differed systematically from those of the retained adults, the complete-case estimates could be biased. The confidence intervals quantify sampling uncertainty under the stated assumptions.
+
+\subsection*{Conclusion}
+Among U.S. adults aged 20 or older, an estimated 29.92\% of those with BMI $\geq30$ kg/m$^2$ had a first SBP reading of at least 130 \mm{}, compared with 25.15\% of those with BMI $<30$ kg/m$^2$. The unadjusted difference was \textbf{4.77 \pp} (95\% CI 1.73 to 7.81), or about five more adults per 100 reaching the threshold in the higher BMI group. Phase 4 will use regression to examine how mean first SBP varies with BMI after accounting for age and sex.
+
+\subsection*{Reproducing the tables and figures}
+The repository's \varname{data/README.md} documents the three public-use XPT files. The run instructions in \varname{phase3/README.md} cover the five analyses and the independent verification script. The latter checks the input files against the Phase 2 hashes, rebuilds the cohort, and recalculates the results. Both resampling scripts use seed 2026. The analysis used Python 3.13.18, NumPy 2.5.5, pandas 3.1.2, SciPy 1.18.1, and Matplotlib 3.11.2.
+
+\begin{thebibliography}{9}
+\small
+\bibitem{demo} CDC/NCHS. \href{https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/DEMO_L.htm}{NHANES August 2021--August 2023 demographic variables and sample weights (DEMO\_L)}.
+\bibitem{bmx} CDC/NCHS. \href{https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/BMX_L.htm}{NHANES August 2021--August 2023 body measures (BMX\_L)}.
+\bibitem{bpxo} CDC/NCHS. \href{https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/BPXO_L.htm}{NHANES August 2021--August 2023 oscillometric blood pressure (BPXO\_L)}.
+\bibitem{variance} CDC/NCHS. \href{https://wwwn.cdc.gov/nchs/nhanes/tutorials/varianceestimation.aspx}{NHANES tutorial on variance estimation}.
+\bibitem{stata} StataCorp. \href{https://www.stata.com/manuals14/rtest.pdf}{Test linear hypotheses after estimation}. Stata 14 Base Reference Manual, adjusted survey Wald test.
+\bibitem{sas} SAS Institute. \href{https://support.sas.com/documentation/cdl/en/procstat/68142/HTML/default/procstat_univariate_details14.htm}{Calculating percentiles and confidence limits}. Base SAS 9.4 Procedures Guide.
+\end{thebibliography}
+\end{document}
