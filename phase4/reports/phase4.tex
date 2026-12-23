@@ -1,0 +1,201 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,booktabs,tabularx,graphicx}
+\usepackage[font=small,labelfont=bf,hypcap=false]{caption}
+\usepackage{xcolor}
+\definecolor{inkblue}{HTML}{173D5A}
+\usepackage[colorlinks=true,linkcolor=inkblue,urlcolor=inkblue,citecolor=inkblue]{hyperref}
+\hypersetup{pdftitle={Phase 4 | Regression of First Systolic Blood Pressure on BMI},
+  pdfauthor={Ali Nowzari}}
+\graphicspath{{../figures/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.56em}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\pp}{percentage points}
+\newcommand{\mm}{\ensuremath{\mathrm{mmHg}}}
+\newcommand{\ci}[2]{\ensuremath{[#1,\,#2]}}
+\newcommand{\varname}[1]{\texttt{#1}}
+\newcommand{\pagehead}[1]{\newpage\section{#1}}
+\begin{document}
+
+{\color{inkblue}\small STATISTICS PROJECT \quad \textbar\quad PHASE 4 \quad \textbar\quad TRACK A\par}
+\vspace{0.65em}
+{\LARGE\bfseries Body Mass Index and First\\Systolic Blood Pressure\par}
+{\large Regression, correlation, and diagnostics in NHANES 2021--2023\par}
+{\small Ali Nowzari \enspace\textbullet\enspace Student ID 403100292\par}
+\vspace{0.25em}
+\hrule
+\vspace{0.45em}
+
+\subsection*{Abstract}
+We estimated the association of body mass index (BMI) with first systolic blood pressure (SBP) among 5,805 examined adults aged 20 or older. Ordinary least squares gave BMI slopes of 0.055 \mm{} per BMI unit with BMI alone and 0.074 \mm{} after adjustment for age and recorded sex. The corresponding NHANES survey-design estimates were 0.142 and 0.120 \mm{} per BMI unit. The adjusted survey model associated a five-unit higher BMI with \textbf{0.60 \mm{} higher fitted mean first SBP} (95\% confidence interval 0.21 to 0.99 \mm). Residual spread grew with fitted SBP. Logging SBP reduced this pattern only partly and gave similar validation error, so we retained the original scale for the primary analysis.
+
+\section{Question, cohort, and variables}
+How does mean first SBP vary with BMI among U.S. adults aged 20 or older, and how does the estimated association change after accounting for age and recorded sex? In Phase 3, the weighted proportion with first SBP at least 130 \mm{} was 4.77 percentage points higher for adults with BMI $\geq 30$ than for those below 30. Here we use both measurements on their original scales to estimate the difference in mean SBP per BMI unit.
+
+The target population is civilian, noninstitutionalized U.S. adults aged 20 or older in NHANES August 2021--August 2023 \cite{demo}. Each row represents one participant. The project links the demographic, body measures and oscillometric blood pressure files by \varname{SEQN} \cite{demo,bmx,bpxo}. Of 6,064 examined adults, 259 lacked BMI, first SBP or both. Both models use the same 5,805 complete cases, of whom 2,619 were recorded as male and 3,186 as female.
+
+\begin{center}
+\small
+\captionof{table}{Variables chosen for the regression.}
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+Variable & Field & Role in the analysis\\ \midrule
+First SBP (\mm) & \varname{BPXOSY1} & Quantitative response. Using the first reading preserves the outcome definition across phases.\\
+BMI (kg/m$^2$) & \varname{BMXBMI} & Main predictor. Retaining the numerical value preserves differences within BMI groups.\\
+Age (years) & \varname{RIDAGEYR} & Mean SBP varied by age in Phase 3 and age composition differed across BMI groups.\\
+Recorded sex & \varname{RIAGENDR} & Adjustment variable motivated by earlier descriptive differences in SBP. Code male as 0 and female as 1.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\pagehead{Simple linear regression and correlation}
+Each dot in Figure~1 shows one adult's BMI and first SBP. Ordinary least squares (OLS) fits the line that minimizes $\sum_i(y_i-\widehat y_i)^2$, the sum of squared vertical differences between observed and fitted SBP.
+
+\begin{center}
+\includegraphics[width=0.94\linewidth]{bmi_sbp_line.png}
+\captionof{figure}{Unweighted BMI and first SBP for 5,805 adults with the fitted least-squares line.}
+\end{center}
+
+The fitted equation is $\widehat{\mathrm{SBP}} = 121.38471 + 0.05489\,\mathrm{BMI}$. The intercept is the fitted value at BMI zero, outside the observed range of 11.1 to 68.9 kg/m$^2$. At BMI 25 the model fits 122.76 \mm. At BMI 30 it fits 123.03 \mm, a difference of about 0.27 \mm.
+
+\begin{center}
+\small
+\captionof{table}{BMI-only regression coefficients. Intercept is in \mm{} and slope is in \mm{} per BMI unit.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Term & Estimate & SE & 95\% CI & $t$ & Two-sided $p$\\ \midrule
+Intercept & 121.38471 & 1.03659 & [119.35260, 123.41682] & 117.100 & $<10^{-300}$\\
+BMI & 0.05489 & 0.03390 & [$-0.01156$, 0.12135] & 1.619 & 0.1054\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+We tested $H_0\colon\beta_{\mathrm{BMI}}=0$ against $H_1\colon\beta_{\mathrm{BMI}}\ne 0$ at $\alpha=0.05$. Dividing the slope by its standard error gives $t=1.619$. Under $H_0$, independent normal errors with constant variance give a Student's $t$ distribution with 5,803 degrees of freedom. The two-sided $p=0.1054$ and the 95\% confidence interval includes zero. We therefore fail to reject $H_0$.
+
+Pearson's $r=0.02125$ indicates a very weak positive linear association, consistent with the shallow fitted line. With one predictor and an intercept, $R^2=r^2=0.000452$, or about 0.045\% of the sample variation. Even a strong correlation cannot establish causation. We measured BMI and SBP at one visit, so we cannot determine which changed first or rule out other factors affecting both.
+
+\pagehead{Multiple regression and model comparison}
+Let $F=1$ for recorded female and $F=0$ for recorded male. The fitted additive model is
+\[
+\widehat{\mathrm{SBP}} = 123.57740 + 0.07423(\mathrm{BMI}-25)
+                  + 0.41059(\mathrm{Age}-50) - 4.54396 F.
+\]
+Centering BMI at 25 and age at 50 makes the intercept meaningful. It is the fitted mean first SBP for a 50-year-old man with BMI 25. The model uses a common BMI slope across ages and both recorded sex categories.
+
+\begin{center}
+\small
+\captionof{table}{Adjusted OLS coefficients with 5,801 residual degrees of freedom.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Term & Estimate & SE & 95\% CI & $t$ & Two-sided $p$\\ \midrule
+Intercept & 123.57740 & 0.36002 & [122.87162, 124.28317] & 343.251 & $<10^{-300}$\\
+BMI & 0.07423 & 0.03112 & [0.01322, 0.13524] & 2.385 & 0.0171\\
+Age & 0.41059 & 0.01299 & [0.38511, 0.43606] & 31.598 & $2.43\times10^{-202}$\\
+Female indicator & $-4.54396$ & 0.44713 & [$-5.42049$, $-3.66742$] & $-10.163$ & $4.63\times10^{-24}$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+At fixed age and recorded sex, five additional BMI units correspond to a fitted mean 0.37 \mm{} higher. At fixed BMI and sex, ten additional years of recorded age correspond to 4.11 \mm{} higher. At the same BMI and recorded age, the fitted mean for females is 4.54 \mm{} lower than for males. These are comparisons between profiles. The study follows each participant at one examination.
+
+\begin{center}
+\small
+\captionof{table}{Unweighted fit comparison on identical participants.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Measure & BMI only & BMI, age, and recorded sex\\ \midrule
+BMI slope (\mm{} per BMI unit) & 0.05489 & 0.07423\\
+$R^2$ & 0.045\% & 16.116\%\\
+Residual standard error (\mm) & 18.46 & 16.92\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+The BMI slope rises by 0.01934 \mm{} per unit after adjustment. In this sample, higher BMI is weakly associated with a higher proportion of women, who have lower fitted SBP at the same age and BMI. This pulls the simple slope down slightly. Age has almost no linear correlation with BMI ($r=0.0001$), even though it helps explain SBP. Together, age and sex raise the share of variation explained by 16.07 percentage points and reduce residual scatter.
+
+The largest absolute predictor correlation is 0.0614 (BMI and the female indicator). Variance inflation factors for BMI, age and the female indicator are 1.0038, 1.0002 and 1.0040. Strong overlap would increase standard errors and make separate associations harder to estimate. Values near one indicate little inflation here.
+
+\pagehead{Residuals and influential observations}
+\begin{center}
+\includegraphics[width=0.97\linewidth]{adjusted_diagnostics.png}
+\captionof{figure}{Diagnostics for the adjusted OLS model. Residuals are observed minus fitted first SBP. Orange points on the influence panel mark the five largest Cook's distances.}
+\end{center}
+
+\textbf{Mean pattern and spread.} Mean residuals across the five fitted groups range from $-0.81$ to $+0.71$ \mm. These pooled means show little curvature. The residual cloud fans out. The residual SD increases from 11.88 \mm{} in the lowest fitted fifth to 21.23 \mm{} in the highest, and the scale--location plot shows the same increase. This is evidence of nonconstant residual variance. Pooled averages can obscure patterns within groups.
+
+\textbf{Tail behavior.} The upper tail rises above the normal reference in the Q--Q panel. Residual skewness is 0.76. Some observed readings are much higher than the model fits. Uneven variance and the longer right tail affect the interpretation of conventional OLS intervals, especially those for an individual reading.
+
+\textbf{Influence.} Leverage describes how unusual a participant's predictor values are. Cook's distance summarizes how much the fitted values change when a participant is omitted. Of 5,805 points, 305 exceeded the screening guide $4/n$ and the maximum was 0.00832. Omitting the five most influential cases together changed the BMI slope from 0.07423 to 0.06785 \mm{} per unit. We retained every case in the primary model.
+
+\pagehead{Transformation and model-based intervals}
+\subsection*{Should we transform SBP?}
+We tried a logarithmic response to reduce the increase in spread at higher fitted SBP. Using the same original fitted groups, the ratio of residual SD in the highest to lowest fitted group fell from 1.79 for SBP to 1.52 for log SBP. The residual variance still changed across fitted groups.
+
+\begin{center}
+\small
+\captionof{table}{Five-fold validation on the original mmHg scale. Lower root mean squared error (RMSE) indicates closer held-out predictions.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule
+Model & RMSE (\mm)\\ \midrule
+Original SBP, BMI + age + recorded sex & 16.927\\
+Log SBP, back-transformed & 16.948\\
+Original SBP with exploratory age by recorded sex interaction & 16.760\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+The three models use the same shuffled participant folds (seed 2026). For the log model, we converted predictions to \mm{} using the mean exponentiated log residual from each training fold as a multiplier. The original and log models have similar errors. We retained the original scale because it gives directly interpretable differences in \mm{} and the log fit still leaves uneven spread. The exploratory interaction allowed separate fitted age slopes by recorded sex and showed a modest improvement. It remains a sensitivity analysis. The validation divides participants into folds without preserving survey clusters.
+
+\subsection*{Mean first SBP and one new reading}
+For a woman aged 50 with BMI 30, the adjusted OLS fitted mean is 119.40 \mm. Both conventional intervals use the same fitted value and $t$ multiplier with 5,801 residual degrees of freedom. The prediction interval adds the residual variance to the variance of the fitted mean before taking the square root.
+
+\begin{center}
+\small
+\captionof{table}{Conventional OLS intervals for the example profile.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule
+Quantity & 95\% interval (\mm)\\ \midrule
+Mean first SBP for adults with this profile & [118.81, 120.00]\\
+One new first SBP reading for an adult with this profile & [86.23, 152.58]\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+People with the same profile have substantially different readings, so the individual interval is much wider. Both intervals use the ordinary regression model. The changing spread and right tail mean the nominal 95\% level need not describe actual conditional coverage.
+
+\pagehead{NHANES survey comparison and conclusion}
+OLS gives each adult equal weight and uses conventional model-based standard errors. The comparison fit uses examination weights (\varname{WTMEC2YR}) to account for unequal representation. Taylor linearization groups weighted regression contributions by the public-use strata and primary sampling units (\varname{SDMVSTRA} and \varname{SDMVPSU}) to estimate sampling uncertainty \cite{variance}. We retain the full examination design of 8,860 records and assign zero contributions to records outside the complete-case domain. The domain spans 30 units in 15 strata, yielding 15 design degrees of freedom.
+
+\begin{center}
+\small
+\captionof{table}{BMI slopes from ordinary and survey-design regression. Slopes and SEs are in \mm{} per BMI unit.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Model and method & Slope & SE & 95\% CI & $p$\\ \midrule
+BMI only, OLS & 0.05489 & 0.03390 & [$-0.01156$, 0.12135] & 0.1054\\
+BMI only, survey design & 0.14182 & 0.05231 & [0.03032, 0.25332] & 0.0161\\
+Adjusted, OLS & 0.07423 & 0.03112 & [0.01322, 0.13524] & 0.0171\\
+Adjusted, survey design & 0.12037 & 0.03649 & [0.04260, 0.19814] & 0.0049\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+For BMI alone, the survey estimate is larger and its 95\% interval excludes zero, while the OLS interval includes zero. Weighting changes how much each adult contributes to the slope. The survey design also changes the standard error.
+
+Adjustment slightly increases the OLS slope and decreases the survey slope. For the U.S. population question, we use the adjusted survey estimate. At the same recorded age and sex, adults with BMI 30 have a fitted mean first SBP 0.60 \mm{} higher than those with BMI 25 (95\% CI 0.21 to 0.99 \mm). This difference is small relative to the scatter in individual readings.
+
+\subsection*{Limitations and reproducibility}
+These are cross-sectional associations. Other differences between participants, complete-case selection, and the use of one blood pressure reading may affect the estimates. The public age code 80 pools ages 80 and older, covering 308 adults in the analysis. The additive specification averages over possible variation in slopes across participants.
+
+See \varname{data/README.md} for the source files and \varname{phase4/README.md} for the script and PDF build commands. The independent verification reconstructs the cohort and recomputes results using separate calculations, including perturbation of sampling-unit weights for survey standard errors.
+
+\begin{thebibliography}{9}
+\small
+\bibitem{demo} CDC/NCHS. \href{https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/DEMO_L.htm}{NHANES August 2021--August 2023 demographic variables and sample weights}.
+\bibitem{bmx} CDC/NCHS. \href{https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/BMX_L.htm}{NHANES August 2021--August 2023 body measures}.
+\bibitem{bpxo} CDC/NCHS. \href{https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/BPXO_L.htm}{NHANES August 2021--August 2023 oscillometric blood pressure measurements}.
+\bibitem{variance} CDC/NCHS. \href{https://wwwn.cdc.gov/nchs/nhanes/tutorials/varianceestimation.aspx}{NHANES tutorial on variance estimation}.
+\end{thebibliography}
+\end{document}
